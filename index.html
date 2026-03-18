@@ -1,0 +1,506 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Burger NL</title>
+
+<style>
+
+:root{
+--bg:#0f0f0f;
+--card:#1c1c1c;
+--text:#fff;
+--accent:#ff7b00;
+--shadow:0 10px 25px rgba(0,0,0,.3);
+}
+
+body.light{
+--bg:#f4f4f4;
+--card:#ffffff;
+--text:#111;
+}
+
+body{
+margin:0;
+font-family:'Segoe UI',sans-serif;
+background:var(--bg);
+color:var(--text);
+transition:.3s;
+}
+
+header{
+background:var(--accent);
+padding:20px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+font-weight:bold;
+font-size:20px;
+}
+
+.toggle{
+background:none;
+border:none;
+font-size:22px;
+cursor:pointer;
+color:white;
+}
+
+.tabs{
+display:flex;
+justify-content:center;
+gap:20px;
+padding:20px;
+}
+
+.tabs button{
+padding:10px 20px;
+border:none;
+border-radius:20px;
+cursor:pointer;
+background:var(--card);
+color:var(--text);
+box-shadow:var(--shadow);
+}
+
+.tabs button.active{
+background:var(--accent);
+color:#fff;
+}
+
+.section{
+display:none;
+padding:30px;
+max-width:1200px;
+margin:auto;
+}
+
+.section.active{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+gap:25px;
+}
+
+.card{
+background:var(--card);
+border-radius:18px;
+box-shadow:var(--shadow);
+overflow:hidden;
+transition:.3s;
+}
+
+.card:hover{
+transform:translateY(-6px);
+}
+
+.card img{
+width:100%;
+height:180px;
+object-fit:cover;
+}
+
+.card-content{
+padding:15px;
+}
+
+.card button{
+background:var(--accent);
+color:#fff;
+border:none;
+padding:10px;
+border-radius:10px;
+width:100%;
+margin-top:8px;
+cursor:pointer;
+}
+
+.card button:active{
+transform:scale(.9);
+}
+
+.cart-btn{
+position:fixed;
+bottom:30px;
+right:30px;
+background:var(--accent);
+color:#fff;
+border:none;
+padding:15px;
+border-radius:50%;
+font-size:20px;
+cursor:pointer;
+box-shadow:var(--shadow);
+}
+
+.cart-count{
+position:absolute;
+top:-5px;
+right:-5px;
+background:red;
+color:white;
+font-size:12px;
+width:20px;
+height:20px;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.cart-wrapper{
+position:fixed;
+bottom:30px;
+right:30px;
+}
+
+.cart{
+position:fixed;
+top:0;
+right:-420px;
+width:380px;
+height:100%;
+background:var(--card);
+padding:25px;
+transition:.4s;
+overflow-y:auto;
+box-shadow:-5px 0 15px rgba(0,0,0,.4);
+}
+
+.cart.active{ right:0; }
+
+.close{
+font-size:22px;
+cursor:pointer;
+float:right;
+}
+
+.cart-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:8px;
+}
+
+.remove{
+background:red;
+color:white;
+border:none;
+padding:4px 8px;
+border-radius:6px;
+cursor:pointer;
+}
+
+.clear{
+background:#444;
+color:white;
+border:none;
+padding:8px;
+border-radius:10px;
+width:100%;
+margin-top:10px;
+cursor:pointer;
+}
+
+.pay{
+background:green;
+color:#fff;
+padding:12px;
+border:none;
+border-radius:10px;
+width:100%;
+cursor:pointer;
+margin-top:10px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin:8px 0;
+border-radius:10px;
+border:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+🍔 Burger NL
+<button class="toggle" onclick="toggleMode()">🌙</button>
+</header>
+
+<div class="tabs">
+<button class="active" onclick="showSection('burgers',this)">Hamburguesas</button>
+<button onclick="showSection('extras',this)">Extras</button>
+</div>
+
+<div id="burgers" class="section active"></div>
+<div id="extras" class="section"></div>
+
+<div class="cart-wrapper">
+<button class="cart-btn" onclick="toggleCart()">🛒</button>
+<div class="cart-count" id="cartCount">0</div>
+</div>
+
+<div class="cart" id="cart">
+
+<span class="close" onclick="toggleCart()">⬅</span>
+
+<h2>Tu Pedido</h2>
+
+<div id="cartItems"></div>
+
+<h3>Total: $<span id="total">0</span></h3>
+
+<p id="tiempoEntrega"></p>
+
+<button class="clear" onclick="clearCart()">Vaciar carrito</button>
+
+<h3>Dirección del pedido</h3>
+
+<input type="text" id="direccion" placeholder="Calle y número">
+<input type="text" id="colonia" placeholder="Colonia">
+<input type="text" id="referencia" placeholder="Referencia">
+
+<h3>Método de pago</h3>
+
+<select id="pago">
+<option>Efectivo</option>
+<option>Tarjeta</option>
+<option>Transferencia</option>
+</select>
+
+<button class="pay" onclick="enviarPedido()">Enviar Pedido por WhatsApp</button>
+
+</div>
+
+<script>
+
+let numero="528131151261";
+
+let burgers=[
+
+{name:"BUSTAMANTE",precio:110,img:"Imagenes/Bustamante.jpg"},
+{name:"LINARES",precio:110,img:"Imagenes/Hualahuises.jpg"},
+{name:"HUALAHUISES",precio:110,img:"Imagenes/Linares.jpg"},
+{name:"MONTERREY",precio:110,img:"Imagenes/Monterrey.jpg"}
+
+];
+
+let extras=[
+
+{name:"PAPAS",precio:50},
+{name:"MERMELADA DE TOCINO",precio:10},
+{name:"ADEREZO CHIPOTLE 2oz",precio:10},
+{name:"SALSA BBQ DE LA CASA 2oz",precio:10},
+{name:"SALSA MANGO 2oz",precio:10},
+{name:"HABANERO DE LA CASA",precio:10},
+{name:"SALSA BUFALO 2oz",precio:10},
+{name:"REFRESCO 355ml",precio:20}
+
+];
+
+let cart=JSON.parse(localStorage.getItem("cart"))||[];
+
+function render(){
+
+let b=document.getElementById("burgers");
+let e=document.getElementById("extras");
+
+b.innerHTML="";
+e.innerHTML="";
+
+burgers.forEach((item,i)=>{
+
+b.innerHTML+=`
+
+<div class="card">
+
+<img src="${item.img}">
+
+<div class="card-content">
+
+<h3>${item.name} - $${item.precio}</h3>
+
+<button onclick="addCart('burger',${i},false)">Agregar</button>
+
+<button onclick="addCart('burger',${i},true)">Doble carne +$30</button>
+
+</div>
+</div>
+
+`;
+
+});
+
+extras.forEach((item,i)=>{
+
+e.innerHTML+=`
+
+<div class="card">
+<div class="card-content">
+<h3>${item.name} - $${item.precio}</h3>
+<button onclick="addCart('extra',${i},false)">Agregar</button>
+</div>
+</div>
+
+`;
+
+});
+
+}
+
+function addCart(tipo,i,doble){
+
+let item = tipo==="burger" ? {...burgers[i]} : {...extras[i]};
+
+if(doble){
+item.precio+=30;
+item.name+=" (Doble carne)";
+}
+
+cart.push(item);
+
+localStorage.setItem("cart",JSON.stringify(cart));
+
+renderCart();
+
+}
+
+function renderCart(){
+
+let items=document.getElementById("cartItems");
+let total=0;
+
+items.innerHTML="";
+
+cart.forEach((item,index)=>{
+
+total+=item.precio;
+
+items.innerHTML+=`
+
+<div class="cart-item">
+
+<span>${item.name} - $${item.precio}</span>
+
+<button class="remove" onclick="removeItem(${index})">X</button>
+
+</div>
+
+`;
+
+});
+
+document.getElementById("total").innerText=total;
+document.getElementById("cartCount").innerText=cart.length;
+
+let tiempo="25-35 minutos";
+
+if(cart.length>3){
+tiempo="35-45 minutos";
+}
+
+document.getElementById("tiempoEntrega").innerText="Tiempo estimado: "+tiempo;
+
+}
+
+function removeItem(i){
+
+cart.splice(i,1);
+
+localStorage.setItem("cart",JSON.stringify(cart));
+
+renderCart();
+
+}
+
+function clearCart(){
+
+cart=[];
+
+localStorage.removeItem("cart");
+
+renderCart();
+
+}
+
+function toggleCart(){
+
+document.getElementById("cart").classList.toggle("active");
+
+}
+
+function toggleMode(){
+
+document.body.classList.toggle("light");
+
+document.querySelector(".toggle").innerText=
+document.body.classList.contains("light")?"☀️":"🌙";
+
+}
+
+function showSection(id,btn){
+
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+
+document.getElementById(id).classList.add("active");
+
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+
+btn.classList.add("active");
+
+}
+
+function enviarPedido(){
+
+let direccion=document.getElementById("direccion").value;
+let colonia=document.getElementById("colonia").value;
+let referencia=document.getElementById("referencia").value;
+let pago=document.getElementById("pago").value;
+
+if(cart.length==0 || direccion==""){
+alert("Agrega productos y dirección");
+return;
+}
+
+let total=0;
+
+let sucursales=["Guadalupe","Santa Catarina"];
+let sucursal = sucursales[Math.floor(Math.random()*sucursales.length)];
+
+let mensaje="Hola Burger NL 🍔\nPedido:\n";
+
+cart.forEach(item=>{
+mensaje+=`- ${item.name} $${item.precio}\n`;
+total+=item.precio;
+});
+
+mensaje+=`\nTotal: $${total}
+Pago: ${pago}
+Dirección: ${direccion}
+
+Sucursal asignada: ${sucursal}
+Tiempo estimado: 20 minutos`;
+
+if(referencia){
+mensaje+=`\nReferencia: ${referencia}`;
+}
+
+window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`);
+
+clearCart();
+
+}
+
+render();
+renderCart();
+
+</script>
+
+</body>
+</html>
+
